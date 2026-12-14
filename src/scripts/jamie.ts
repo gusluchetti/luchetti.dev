@@ -138,7 +138,7 @@ backdrop.width = backdrop.height = canvas.width = canvas.height = N;
 let kept: number[] = [0, 0];   // where he was looking on the last page
 try { const l = JSON.parse(sessionStorage.getItem('guy')!).look; if (l.length === 2 && l.every(Number.isFinite)) kept = l; } catch {}
 const BLINK = 0.1;   // seconds, lids down and up again
-const eye = { look: kept, blink: 0, blinkAt: 2, breath: 0, ptr: null as number[] | null, moved: 0, t: 0, last: '', color: '#000' };
+const eye = { look: kept, blink: 0, blinkAt: 2, breath: 0, ptr: null as number[] | null, moved: 0, t: 0, last: '', color: '#000', gaze: [0, 0], gazeAt: 0, napAt: 0, napFor: 0 };
 
 /* Dress him and his backdrop from the seed: his whole body is one ramp, dark to mid to light, lit from the front;
    behind him, soft seeded pools of light in the ground's few dithered values. */
@@ -189,7 +189,8 @@ function paint() {
   }
 }
 
-/* Checked on every frame the screen shows: he breathes, blinks, watches the pointer, and looks around when it rests. */
+/* Checked on every frame the screen shows: he breathes, blinks and watches the pointer (or wherever a finger last pressed).
+   Left alone he looks around on his own, a glance at a time, and now and then shuts his eyes for a moment. */
 function tick(ms: number) {
   requestAnimationFrame(tick);
   if (document.hidden) return;
@@ -198,8 +199,17 @@ function tick(ms: number) {
   if (t >= eye.blinkAt + BLINK) eye.blinkAt = t + 2 + Math.random() * 4;
   const bu = (t - eye.blinkAt) / BLINK; eye.blink = bu > 0 && bu < 1 ? Math.sin(Math.PI * bu) : 0;   // the lids close and open smoothly
   const cl = (v: number) => Math.max(-1, Math.min(1, v)), idle = !eye.ptr || t - eye.moved > 4;
-  const want = idle ? (still ? [0, 0] : [Math.sin(t * 0.6) * 0.7, Math.sin(t * 0.43) * 0.25]) : [cl((eye.ptr![0] - r.left - r.width / 2) / 260), cl((r.top + r.height / 2 - eye.ptr![1]) / 260)];
-  const ease = 1 - Math.exp(-dt * 9);
+  if (idle && !still) {
+    if (t >= eye.gazeAt) {   // a new place to look, held for a while; often straight ahead
+      eye.gaze = Math.random() < 0.3 ? [0, 0] : [(Math.random() * 2 - 1) * 0.8, (Math.random() * 2 - 1) * 0.3];
+      eye.gazeAt = t + 1.2 + Math.random() * 2.6;
+    }
+    if (!eye.napAt || t > eye.napAt + eye.napFor) { eye.napAt = t + 9 + Math.random() * 14; eye.napFor = 1.4 + Math.random() * 1.8; }
+    const n = t - eye.napAt;   // eyes shut: down in a quarter second, up again as slowly
+    if (n > 0) eye.blink = Math.max(eye.blink, Math.min(1, n / 0.25, (eye.napFor - n) / 0.25));
+  } else eye.napAt = 0;   // anything happening wakes him, and the wait starts over
+  const want = idle ? (still ? [0, 0] : eye.gaze) : [cl((eye.ptr![0] - r.left - r.width / 2) / 260), cl((r.top + r.height / 2 - eye.ptr![1]) / 260)];
+  const ease = 1 - Math.exp(-dt * (idle ? 5 : 9));   // a glance of his own is slower than following something
   eye.look[0] += (want[0] - eye.look[0]) * ease; eye.look[1] += (want[1] - eye.look[1]) * ease;
   eye.breath = still ? 0 : Math.sin(t * 2.2) * 0.012;
   /* He is a few dozen dots, so most frames would come out the same picture: draw only when his pose has moved enough to show. */
