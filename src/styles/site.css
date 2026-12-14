@@ -24,9 +24,9 @@ h1,.tab span,.file h2{font-family:var(--display); font-weight:625}
 .top{position:relative; overflow-x:clip}                 /* the bar's canvas is a whole number of dots wide, which can be a pixel wider than the screen */
 .bar{position:relative; display:flex; align-items:center; gap:calc(var(--u)*2);
   color:var(--bartext); padding:var(--u) var(--gutter); max-width:68rem; margin:0 auto}
-.bar nav{flex:1; display:flex; justify-content:space-around; gap:calc(var(--u)*2); font-size:clamp(15px,4.4vw,19px); text-transform:uppercase; letter-spacing:.06em}   /* the links share the whole bar, so there is room for more */
+.bar nav{flex:1; min-width:0; display:flex; justify-content:space-around; font-size:clamp(13px,4.4vw,19px); text-transform:uppercase; letter-spacing:.06em}   /* the links share the whole bar, so there is room for more */
 /* the links take the inverse of whatever part of the band is behind them, so they shift as it drifts */
-.bar nav a{color:#fff; font-weight:700; mix-blend-mode:difference}
+.bar nav a{color:#fff; font-weight:700; mix-blend-mode:difference; display:grid; place-items:center; min-width:44px; min-height:44px}   /* a full-size place to press */
 /* the bar and the foot before anything is drawn (no script, or the script not there yet): the same colors as a plain
    gradient, with the same dithered edge. The drawn ones take over once they are up. */
 .top::before,.foot::before{content:""; position:absolute; left:50%; translate:-50% 0; width:min(100%,calc(68rem + 128px)); background:var(--bar); pointer-events:none;
@@ -53,11 +53,19 @@ main:focus{outline:none}
 .foot{position:relative; overflow-x:clip; min-height:44px; display:flex; align-items:flex-end; color:var(--bartext); font-size:11px}
 .feet{position:relative; z-index:1; flex:1; display:flex; justify-content:space-between; align-items:center; gap:calc(var(--u)*1.5); max-width:68rem; margin:0 auto; padding:0 var(--gutter) 5px}
 .links{margin:0; display:flex; align-items:center; gap:calc(var(--u)*1.25); white-space:nowrap}
-.links a,#keyhelp{display:flex; padding:8px 5px 5px; margin:-8px -5px -5px}   /* small marks, but a full-size place to press */
+/* small marks, but a full-size place to press: each reaches to the top of the foot, and far enough to the sides to be 44px wide */
+.links a,#keyhelp{display:flex; justify-content:center; min-width:44px; padding:22px 5px 5px; margin:-22px -15px -5px}
+.links a:not([aria-label]){min-width:0; margin-inline:-5px}
+.links a[aria-label]{padding-top:25px; margin-top:-25px}   /* a mark is shorter than a line of text */
+/* where a finger does the pressing, or the screen is small enough that one probably does, the marks stand far enough apart not to share any of it */
+@media (pointer:coarse),(max-width:46rem){
+  .links{gap:calc(var(--u)*3.75)} .links svg{width:16px; height:16px}
+  .foot .menu button{min-height:44px; padding-inline:calc(var(--u)*1.5)}
+}
+@media (max-width:23rem){ .theme .wide{display:none} .links{gap:calc(var(--u)*3)} }
 .links a:hover,.foot button:hover{color:var(--text)}
 .links a:hover{text-decoration:underline; text-underline-offset:.25em}
 .links svg{width:14px; height:14px}
-@media (max-width:26rem){ .links .wide{display:none} }
 @media (hover:none){ #keyhelp{display:none} }
 /* the theme menu: a small sheet that opens upward from its button */
 .theme{position:relative; white-space:nowrap}
@@ -90,7 +98,7 @@ kbd{font:inherit; font-weight:700; min-width:1.7em; padding:1px 4px; text-align:
 @keyframes roadwork{to{transform:translateX(calc(var(--tile)*-1))}}
 @media (prefers-reduced-motion:reduce){ .soon .stripes::before{animation:none} }
 #underband{position:absolute; left:0; bottom:0; image-rendering:pixelated; pointer-events:none}
-.foot button{font:inherit; color:inherit; background:none; border:0; padding:8px 0 5px; margin:-8px 0 -5px; cursor:pointer}
+.foot button{font:inherit; color:inherit; background:none; border:0; min-width:44px; padding:22px 0 5px; margin:-22px 0 -5px; cursor:pointer}
 .foot b{font-weight:700}
 /* very faint lines down both sides of the content, in the ground's own metal, where the screen is wide enough to have sides */
 @media (min-width:72rem){
@@ -114,9 +122,12 @@ kbd{font:inherit; font-weight:700; min-width:1.7em; padding:1px 4px; text-align:
 .spark{position:fixed; z-index:10; pointer-events:none; white-space:nowrap; color:var(--text); font-size:13px; opacity:0}   /* regular weight: the font is already loaded, so the word never shows in a stand-in face */
 
 h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
-.hello img{width:var(--sushi); height:auto; flex:none; image-rendering:pixelated}
-.who{--sushi:56px}
-.who h1{font-size:min(var(--head),calc((100cqw - var(--sushi) - var(--gap))/6.4)); max-width:16ch}   /* never larger than fits beside the sushi */
+/* the sushi and the name are one size, whatever the room: the name as large as fits the column (up to a point), the sushi as tall as its letters */
+.hello{font-size:min(64px,calc((100cqw - var(--gap))/6.3))}
+.hello img{width:1.05em; height:auto; flex:none; image-rendering:pixelated}
+.who h1{font-size:1em}
+.name{display:grid; min-width:0}
+.ver{margin:calc(var(--u)*.25) 0 0; text-align:right; font-size:11px; line-height:1.2; color:var(--muted); font-variant-numeric:tabular-nums}   /* the day it was last built */
 .lede{margin:0; max-width:44ch; color:var(--muted); text-wrap:pretty}
 
 /* the three metals: each sheet is anodized in one of the palette's hues */
@@ -153,13 +164,14 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 .rows li + li::before{content:""; position:absolute; inset:0 0 auto; height:calc(var(--dot)*1px);
   background-image:var(--rule); background-size:var(--cell) var(--cell); image-rendering:pixelated}
 .rows .row{display:flex; flex-wrap:wrap; align-items:baseline; gap:calc(var(--u)*.25) var(--gap);
-  padding:calc(var(--u)*1.25) calc(var(--u)*.5); border-radius:var(--rowr)}
+  padding:calc(var(--u)*1.5) calc(var(--u)*.5); border-radius:var(--rowr)}   /* 44px tall with one line in it */
 .rows time + .t{flex:1 1 14rem; min-width:0}            /* a post title sits beside its date when there is room, and drops under it when there is not */
 .rows time,.rows .tag{font-variant-numeric:tabular-nums; white-space:nowrap}   /* full strength: faded text on the metals falls short on contrast */
 .rows .tag{font-size:.9em}
 .rows .draft{opacity:.5}
 /* a project row holds two links: its name (the project itself) and the GitHub mark at the far end (its repository) */
-.rows a.gh{display:flex; margin-left:auto; align-self:center; padding:var(--u); margin-block:calc(var(--u)*-1); margin-right:calc(var(--u)*-.5)}
+.rows a.gh{display:flex; margin-left:auto; align-self:center; padding:14px; margin-block:-14px; margin-right:-10px}   /* 44px each way */
+.rows a.t{min-width:44px; padding:calc(var(--u)*1.5) calc(var(--u)*.5); margin:calc(var(--u)*-1.5) calc(var(--u)*-.5)}
 /* a row lights up in its card's own metal: the lit tone dithered over it, and the link under the pointer as the one spot of color */
 .rows a.row:focus-visible,.rows a.row:active,.rows .row:has(a:focus-visible),.rows .row:has(a:active){background-image:var(--lit); background-size:var(--cell) var(--cell)}
 .rows a.row:focus-visible .t,.rows a.row:active .t,.rows a.t:focus-visible,.rows a.t:active,.rows a.gh:focus-visible,.rows a.gh:active{color:var(--a)}
@@ -223,6 +235,7 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 
 /* the cv: the same column, laid out like the document it comes from */
 .cv .files{display:flex; gap:var(--gap)}
+.cv .files a{display:grid; place-items:center; min-width:44px; min-height:44px; margin-block:-12px}   /* a full-size place to press */
 .cv .job{display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 var(--gap)}
 .cv .when{color:var(--muted); white-space:nowrap}
 .cv .about{color:var(--muted); font-style:italic}

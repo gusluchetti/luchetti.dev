@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Archive from '../components/Archive.astro';
 import { intro } from '../data/site';
 
+const built = new Date().toISOString().slice(0, 10);   // the day the site was last built, shown as its version
 const tidbits = 'terminal-fiend, keyboard-centered, cat owner, CS2 afficionado.';
 ---
 
@@ -11,7 +12,10 @@ const tidbits = 'terminal-fiend, keyboard-centered, cat owner, CS2 afficionado.'
     <section class="who">
       <div class="hello">
         <img src="/favicon.svg" alt="" width="56" height="56" />
-        <h1>luchetti.dev</h1>
+        <div class="name">
+          <h1>luchetti.dev</h1>
+          <p class="ver">v<time datetime={built}>{built.replaceAll('-', '.')}</time></p>
+        </div>
       </div>
       <p class="lede">{intro}</p>
       <div class="side">
