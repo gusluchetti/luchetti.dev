@@ -1,0 +1,178 @@
+/* Allo by Josh Puckett, SIL Open Font License 1.1 (/fonts/OFL.txt). Cut down to Latin at weight 625, roundness 50. */
+@font-face{font-family:"Allo"; src:url("/fonts/allo.woff2") format("woff2"); font-weight:625; font-style:normal; font-display:swap}
+
+/* Sizes and colors come from the settings and the seed, set on the root by the layout (src/lib/theme.ts). */
+:root{
+  color-scheme:dark;
+  /* spacing: everything is a multiple of one unit */
+  --gutter:clamp(calc(var(--u)*2),5vw,calc(var(--u)*4));   /* page edge to content: grows with the screen */
+  --padtop:calc(var(--u)*1.5);                              /* bar to the first thing under it */
+  --gap:calc(var(--u)*2);                                   /* between things that belong together */
+  --section:calc(var(--u)*4);                               /* between sections */
+  --textface:"Martian Mono",ui-monospace,Menlo,Consolas,monospace; --display:"Allo",ui-rounded,system-ui,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; background:var(--ground); color:var(--text); font-family:var(--textface); font-size:var(--base); line-height:1.55; -webkit-font-smoothing:antialiased}
+a{color:inherit; text-decoration:none}
+:focus-visible{outline:2px solid var(--a); outline-offset:2px}
+h1,.tab span{font-family:var(--display); font-weight:625}
+
+/* top bar: the metal, dissolving into the ground and drifting slowly */
+.top{position:relative; overflow-x:clip}                 /* the bar's canvas is a whole number of dots wide, which can be a pixel wider than the screen */
+.bar{position:relative; z-index:2; display:flex; align-items:center; gap:calc(var(--u)*2);
+  color:var(--bartext); padding:calc(var(--u)*.75) var(--gutter)}
+.mark{line-height:0}
+.bar nav{flex:1; display:flex; justify-content:space-around; gap:calc(var(--u)*2)}   /* the links share the whole bar, so there is room for more */
+.bar nav a:hover{text-decoration:underline; text-underline-offset:.25em}
+#band{position:absolute; left:0; top:0; z-index:0; image-rendering:pixelated; pointer-events:none}
+
+.inner{--band:56px}   /* away from the home page the dissolve is kept short */
+
+.page{position:relative; z-index:1; max-width:84rem; margin:0 auto; padding:var(--padtop) var(--gutter) calc(var(--u)*12)}
+.page > * + *{margin-top:var(--section)}
+
+/* the greeting: portrait and headline side by side, close under the bar. Their row is at least as tall as the bar's dissolve,
+   so the intro always starts a clear gap below where the dissolve ends, whatever its length. */
+.who{container-type:inline-size; display:grid; grid-template-rows:minmax(calc(var(--band) - var(--padtop)),auto) auto; row-gap:var(--gap)}
+.hello{display:flex; align-items:center; gap:var(--gap); align-self:start}
+#guy{display:block; padding:0; border:0; background:none; cursor:pointer; border-radius:var(--frame); line-height:0}
+#guy canvas{width:var(--guy); height:var(--guy); border-radius:var(--frame); image-rendering:pixelated; display:block;
+  background:url("/jamie.png") 0 0/100%}               /* the still picture, for when he cannot be drawn */
+#guy.nudge canvas{animation:nudge .24s steps(3)}
+@keyframes nudge{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#guy.nudge canvas{animation:none}}
+
+h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
+.who h1{font-size:min(var(--head),calc((100cqw - var(--guy) - var(--gap))/6.4)); max-width:16ch}   /* never larger than fits beside the portrait in two lines */
+.lede{margin:0; max-width:44ch; color:var(--muted); text-wrap:pretty}
+
+/* the three metals: each sheet is anodized in one of the palette's hues */
+.m0{--metal:var(--metal0); --metaltab:var(--metaltab0); --metaltop:var(--metaltop0); --rim:var(--rim0); --on:var(--on0); --rule:var(--rule0); --lit:var(--lit0)}
+.m1{--metal:var(--metal1); --metaltab:var(--metaltab1); --metaltop:var(--metaltop1); --rim:var(--rim1); --on:var(--on1); --rule:var(--rule1); --lit:var(--lit1)}
+.m2{--metal:var(--metal2); --metaltab:var(--metaltab2); --metaltop:var(--metaltop2); --rim:var(--rim2); --on:var(--on2); --rule:var(--rule2); --lit:var(--lit2)}
+
+/* the archive: a strip of tabs that stays on top, and under it the one open card.
+   Every card sits in the same place under the strip, so whichever one opens unfolds downward from the tabs.
+   Cards and tabs are anodized metal: one hue in a few dithered values, lit from above, with a thin lit rim. */
+.archive{display:grid; grid-template-columns:minmax(0,1fr)}
+.tabs{display:flex; align-items:flex-end; gap:4px}
+.tab{font:inherit; border:0; margin:0; min-width:0; min-height:44px; display:flex; align-items:center; white-space:nowrap; cursor:pointer;
+  padding:calc(var(--u)*.9) calc(var(--u)*1.5) calc(var(--u)*.6); border-radius:var(--tr) var(--tr) 0 0;
+  color:var(--on); background:var(--metaltab); box-shadow:inset 0 var(--rimw) 0 var(--rim);
+  filter:brightness(.8) saturate(.85)}
+/* the selected tab is the same sheet as its card: same lit tone, and it covers the card's rim so the two read as one piece */
+.tab[aria-selected="true"]{filter:none; background:var(--metaltop); position:relative; z-index:2;
+  margin-bottom:calc(var(--rimw)*-1); padding-bottom:calc(var(--u)*.6 + var(--rimw))}
+.tab:active{filter:brightness(1.12)}
+.tab span{font-size:18px; line-height:1.1}
+.card{color:var(--on); background:var(--metal); image-rendering:pixelated; border-radius:var(--pr); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
+.archive .card{grid-area:2/1; align-self:start; display:grid; grid-template-rows:0fr; transition:grid-template-rows .38s cubic-bezier(.2,.8,.2,1);
+  border-top-left-radius:0; box-shadow:none}
+.archive .card.open{grid-template-rows:1fr; z-index:1; box-shadow:inset 0 var(--rimw) 0 var(--rim)}
+.fold{overflow:hidden; min-height:0}
+.pad{padding:var(--u) calc(var(--u)*1.5) calc(var(--u)*1.5)}
+.pad p{margin:0; padding:calc(var(--u)*1.25) calc(var(--u)*.5)}   /* the same inset as a row, so every card's text starts in the same place */
+@media (prefers-reduced-motion:reduce){.archive .card{transition:none}}
+@media (max-width:61.99rem){ .archive .card{border-top-right-radius:0} .tab{flex:1 1 0; justify-content:center; padding-left:var(--u); padding-right:var(--u); overflow:hidden} }
+
+.rows{list-style:none; margin:0; padding:0}
+.rows li{position:relative}
+.rows li + li::before{content:""; position:absolute; inset:0 0 auto; height:calc(var(--dot)*1px);
+  background-image:var(--rule); background-size:var(--cell) var(--cell); image-rendering:pixelated}
+.rows .row{display:flex; flex-wrap:wrap; align-items:baseline; gap:calc(var(--u)*.25) var(--gap);
+  padding:calc(var(--u)*1.25) calc(var(--u)*.5); border-radius:var(--rowr)}
+.rows time + .t{flex:1 1 14rem; min-width:0}            /* a post title sits beside its date when there is room, and drops under it when there is not */
+.rows time,.rows .tag{opacity:.68; font-variant-numeric:tabular-nums; white-space:nowrap}
+.rows .tag{font-size:.9em}
+.rows .draft{opacity:.5}
+.rows .gh{margin-left:auto; align-self:center; opacity:.68}   /* where the row leads */
+/* a row lights up in its card's own metal: the lit tone dithered over it, a rim line on top, and the title as the one spot of color */
+.rows a:focus-visible,.rows a:active{background-image:var(--lit); background-size:var(--cell) var(--cell); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
+.rows a:focus-visible .t,.rows a:active .t{color:var(--a)}
+@media (hover:hover){                                   /* only where there is a pointer to hover with, so it never sticks after a tap */
+  .rows a:hover{background-image:var(--lit); background-size:var(--cell) var(--cell); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
+  .rows a:hover .t{color:var(--a)}
+}
+/* a project still being built: its name sits under a shimmer of dots until it is pointed at, focused or pressed */
+.veil .t{color:transparent; user-select:none; image-rendering:pixelated;
+  background-image:var(--rule),var(--rule); background-size:var(--cell) var(--cell);
+  background-position:0 0,calc(var(--dot)*3px) calc(var(--dot)*1px); animation:shimmer 1.6s steps(4) infinite}
+@keyframes shimmer{to{background-position:calc(var(--cell)*-1) 0,calc(var(--dot)*3px) calc(var(--dot)*1px + var(--cell))}}
+.veil:hover .t,.veil:focus .t,.veil:active .t{color:inherit; background-image:none}
+@media (prefers-reduced-motion:reduce){.veil .t{animation:none}}
+
+/* a sheet on its own (the blog index) starts clear of the dissolve */
+.page > .card{margin-top:calc(var(--band) - var(--padtop) + var(--gap)); max-width:56rem}
+
+/* reading pages: a title over the dissolve, then one column on the plain ground.
+   Set for long reading: a little larger than the interface, about 66 characters to the line, and open leading. */
+.read{max-width:calc(66ch*1.2 + var(--gutter)*2)}
+.title{display:grid; align-content:center; gap:var(--u); min-height:calc(var(--band) - var(--padtop))}
+.title h1{font-size:min(44px,10vw)}
+.title p,.title address,.sub{margin:0; color:var(--muted); font-style:normal}
+.prose{line-height:1.75; max-width:66ch; overflow-wrap:break-word}
+.prose > *,.prose section > *,.prose article > *{margin:0}
+.prose > * + *,.prose section > * + *,.prose article > * + *{margin-top:var(--gap)}
+.prose a,.title a{color:var(--a)}
+.prose a:hover,.title a:hover{text-decoration:underline; text-underline-offset:.25em}
+.prose h2,.prose h3{font-size:1em; font-weight:700; line-height:1.3}
+.prose > h2,.prose > h3,.prose > section + section{margin-top:var(--section)}
+.prose h2 + *,.prose h3 + *{margin-top:var(--u)}
+.prose ul,.prose ol{padding-left:calc(var(--u)*2.5)}
+.prose li + li{margin-top:var(--u)}
+.prose blockquote{color:var(--muted); padding-left:var(--gap); border-left:var(--rimw) solid var(--muted)}
+.prose hr{border:0; height:calc(var(--dot)*1px); background-image:var(--rule0); background-size:var(--cell) var(--cell); image-rendering:pixelated}
+.prose img,.prose video{max-width:100%; height:auto}
+.prose code{font:inherit; background:var(--code); padding:.1em .35em; border-radius:4px}
+.prose pre{background:var(--code) !important; padding:var(--gap); border-radius:var(--pr); overflow-x:auto; line-height:1.55}
+.prose pre code{background:none; padding:0}
+
+/* the cv: the same column, laid out like the document it comes from */
+.cv .files{display:flex; gap:var(--gap)}
+.cv .job{display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 var(--gap)}
+.cv .when{color:var(--muted); white-space:nowrap}
+.cv .about{color:var(--muted); font-style:italic}
+.cv .job + *,.cv .about + *{margin-top:var(--u)}
+.cv .plain{list-style:none; padding:0}
+
+/* desktop: the page's opening stays put on the left, and what it leads to takes the room on the right */
+@media (min-width:62rem){
+  .home,.read{display:grid; grid-template-columns:minmax(17rem,1fr) minmax(0,2.2fr); gap:calc(var(--u)*6); align-items:start; max-width:84rem}
+  .home > * + *,.read > * + *{margin-top:0}
+  .who,.title{position:sticky; top:var(--padtop)}
+  .title{align-content:start; padding-top:calc(var(--u)*3)}
+  .archive,.prose{margin-top:calc(var(--band) - var(--padtop) + var(--gap))}      /* level with the intro, clear of the dissolve */
+  .prose{font-size:15px}
+
+  /* the archive has room to lay every card out at once, each under its own tab: nothing to switch between */
+  .archive{grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:var(--gap)}
+  .tabs{display:contents}
+  .tab,.tab[aria-selected]{grid-column-end:span 4; justify-self:start; align-self:end; cursor:default;
+    filter:none; background:var(--metaltop); position:relative; z-index:2; margin-bottom:calc(var(--rimw)*-1); padding-bottom:calc(var(--u)*.6 + var(--rimw))}
+  .archive .card{grid-template-rows:1fr; z-index:1; box-shadow:inset 0 var(--rimw) 0 var(--rim); transition:none}
+  #tab0{grid-area:1/1} #card0{grid-area:2/1/3/9}
+  #tab2{grid-area:1/9} #card2{grid-area:2/9/3/13}
+  #tab1{grid-area:3/3; margin-top:var(--section)} #card1{grid-area:4/3/5/9}
+  #tab2,#card2{translate:0 calc(var(--u)*5)}           /* set a step lower than its neighbor */
+}
+
+/* on paper the cv is a plain document: black on white, no site around it */
+@media print{
+  @page{margin:15mm}
+  :root{color-scheme:light; --text:#000; --muted:#000; --a:#000; --ground:#fff}
+  .top,.cv .files{display:none}
+  body{font:10pt/1.3 Calibri,Carlito,"Liberation Sans",Arial,sans-serif}
+  .page.read{display:block; max-width:none; padding:0}
+  .read .title{position:static; display:block; min-height:0; padding:0; text-align:center}
+  .read .title h1{font-family:inherit; font-size:14pt; font-weight:700; line-height:1.3; letter-spacing:0}
+  .read .prose{font-size:inherit; line-height:inherit; max-width:none; margin-top:8pt}
+  .cv .prose > * + *,.cv .prose > section + section,.cv .prose article + article{margin-top:8pt}
+  .cv .prose section > * + *,.cv .prose article > * + *,.cv .prose li + li{margin-top:1pt}
+  .cv .field{text-align:center}
+  .cv h3,.cv .when{font-weight:700}
+  .cv h2,.cv .job,.cv .about,.cv .about + p{break-after:avoid}
+  .cv li{break-inside:avoid}
+}

@@ -1,0 +1,60 @@
+---
+import PostRows from './PostRows.astro';
+import GitHubMark from './GitHubMark.astro';
+import { projects } from '../data/projects';
+
+const tabs = ['blog', 'projects', 'tidbits'];
+---
+
+<div class="archive">
+  <div class="tabs" role="tablist">
+    {
+      tabs.map((name, i) => (
+        <button class={`tab m${i}`} type="button" role="tab" id={`tab${i}`} aria-controls={`card${i}`} aria-selected={i === 0 ? 'true' : 'false'}>
+          <span>{name}</span>
+        </button>
+      ))
+    }
+  </div>
+  <section class="card m0 open" id="card0" role="tabpanel" aria-labelledby="tab0">
+    <div class="fold"><div class="pad"><PostRows /></div></div>
+  </section>
+  <section class="card m1" id="card1" role="tabpanel" aria-labelledby="tab1">
+    <div class="fold">
+      <div class="pad">
+        <ul class="rows">
+          {
+            projects.map(({ name, tag, href }) => (
+              <li>
+                {href ? (
+                  <a class="row" href={href}>
+                    <span class="t">{name}</span>
+                    <span class="tag">{tag}</span>
+                    <GitHubMark />
+                  </a>
+                ) : (
+                  <span class="row veil" tabindex="0">
+                    <span class="t">{name}</span>
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="card m2" id="card2" role="tabpanel" aria-labelledby="tab2">
+    <div class="fold"><div class="pad"><slot /></div></div>
+  </section>
+</div>
+<!-- Without script there are no tabs to press, so every card lies open, one under the other. -->
+<noscript>
+  <style>
+    .archive .card { grid-area: auto; grid-template-rows: 1fr; margin-top: var(--gap); border-radius: var(--pr); box-shadow: inset 0 var(--rimw) 0 var(--rim); }
+    .tabs { display: none; }
+  </style>
+</noscript>
+<script>
+  import '../scripts/tabs';
+</script>

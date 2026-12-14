@@ -1,17 +1,155 @@
 ---
-import MainLayout from "../layouts/main-layout.astro";
+import Read from '../layouts/Read.astro';
 
-const isDarkMode = true
-const pdfPath = isDarkMode ? '/dark-cv.pdf' : '/light-cv.pdf';
+/* The résumé, word for word from public/cv.docx. When it changes, change all three: this page, cv.docx and cv.pdf. */
+const summary = [
+  '6+ years of experience as a full-stack developer, proficient in TypeScript, Python, Go, .NET and Kotlin in production environments;',
+  'Setup and maintenance of cloud CI/CD pipelines (Azure, AWS), with an 85% reduction in delivery time and the elimination of downtime between releases;',
+  'Hands-on experience with relational databases and SQL, especially PostgreSQL, and with containerizing applications using Docker;',
+  'Technical leadership in turning internal tools into web applications, enabling roughly BRL 20 million in sales in 2023;',
+  'Development of internal tools and automations (Make.com, Retool) integrated with CRM data, reducing recurring requests to the development team;',
+  'Strong affinity for Linux, the command line and running self-hosted services, along with ease in learning and applying new technologies;',
+  'AI-assisted development with Claude and Claude Code, plus an agentic setup with OpenCode in Neovim, with critical review of generated code before merge;',
+  'Active participation in hiring and technical onboarding of new developers, breaking product epics down into engineering tasks;',
+  'Fluent in English, with international experience in agile, multicultural environments, including time as a Solutions Engineer in Amsterdam, the Netherlands.',
+];
+const experience = [
+  {
+    name: 'AARIN',
+    when: 'Nov/2025 – Jul/2026',
+    about: 'Regulated fintech (techfin) specializing in Invisible Banking solutions and financial infrastructure APIs.',
+    role: 'Senior Full-Stack Developer & Automation Engineer (dedicated to the revenue team)',
+    points: [
+      'Development of the new corporate website in Next.js, replacing the WordPress implementation and simplifying the content workflow for the marketing and communications teams;',
+      'Design and evolution of the internal automation stack (Make.com, Retool), keeping up with product launches and Central Bank of Brazil (BACEN) requirements, handing routine adjustments over to business teams and reducing recurring requests to developers (fixes shipped in minutes instead of hours per day);',
+      'Validation and maintenance of the data pipeline that consolidates CRM data (HubSpot), ensuring consistency between the sources and the reports built on top of them.',
+    ],
+  },
+  {
+    name: 'NITRO QUÍMICA',
+    when: 'Jul/2023 – Nov/2025',
+    about: 'Brazilian multinational chemical company supplying industrial chemicals, specialty chemicals and agribusiness solutions.',
+    role: 'Mid-Level Full-Stack Developer (with DevOps responsibilities)',
+    points: [
+      '~BRL 20M in sales in 2023 enabled by the migration of internal Excel/VBA tools, used by around 150 sales representatives, to web applications, improving corporate access control, metrics and data analysis;',
+      'Setup and maintenance of the CI/CD pipeline (Azure Cloud), including a partitioned staging environment, automated tests (Jest, Vitest) and Azure logging, with an 85% reduction in delivery time, deploys going from one every 2–3 sprints to at least one per sprint, and the elimination of downtime between releases;',
+      'Consolidation, together with the team, of microservices into a single API serving the various web applications;',
+      'Participation in interviews and in the onboarding/training of other backend engineers, breaking epics down into manageable tasks and aligning product needs with technical requirements;',
+      'Incremental automation and simplification of onboarding for new sales representatives, increasing the speed and visibility of the process across the company.',
+    ],
+  },
+  {
+    name: 'SOURCE.AG',
+    when: 'Aug/2022 – Feb/2023',
+    about: 'Dutch agtech company developing artificial intelligence software for controlled-environment agriculture (greenhouses).',
+    role: 'Solutions Engineer',
+    points: [
+      'Development of command-line tooling in Go based on the onboarding documentation for new clients, reducing manual errors and execution time (end-to-end process completed in 1 day instead of 3);',
+      'Creation of a web interface in Retool enabling fast data updates for non-technical teams.',
+    ],
+  },
+  {
+    name: 'BTG PACTUAL DIGITAL',
+    when: 'Jun/2021 – Jan/2022',
+    about: 'Largest investment bank in Latin America, with a digital platform for investments and financial services.',
+    role: 'Junior Backend Developer',
+    points: [
+      'Development of new pages and new filters/views for a back-office web application;',
+      'Maintenance and evolution of endpoints of the C#/.NET API on AWS, with improved monitoring and new features.',
+    ],
+  },
+];
+const education = [
+  ['Masters in Artificial Intelligence – ', 'Utrecht University | Not completed (2022 - 2023);'],
+  ['Bachelors in Information Systems – ', 'Escola Superior de Propaganda e Marketing (ESPM) | Completed in 2021;'],
+  ['Languages – ', 'English (fluent), Portuguese (native).'],
+];
+const projects = [
+  {
+    name: 'DONGURI.APP',
+    when: 'Dec/2025 – Mar/2026',
+    about: 'Media tracker for movies, anime, TV shows and games, built on AT Protocol with Wikidata as the catalog source.',
+    points: [
+      'Wikidata import pipeline with incremental sync, loading ~1.29M catalog records into PostgreSQL;',
+      'Deployment on Fly.io and Neon, with the app and database co-located in a single region (US-East) to eliminate cross-region latency.',
+    ],
+  },
+  {
+    name: 'HOMESERVER',
+    when: '2024 – Present',
+    about: 'Self-hosted Linux server for personal services.',
+    points: [
+      'Media server (Jellyfin) and network file sharing (Samba/SMB) for devices across the home network;',
+      'Containerized services with Docker, exposed through Cloudflare Tunnels without opening inbound ports;',
+      'Kubernetes test environment for experimenting with cluster setup and deployments, plus experiments with local AI inference and OCR pipelines.',
+    ],
+  },
+  {
+    name: 'DOTFILES',
+    when: '2021 – Present',
+    about: 'Development environment managed as code across Linux/WSL2 and Windows, using chezmoi.',
+    points: [
+      'Single source of truth for configuration across machines and operating systems, with secrets encrypted using age;',
+      'Terminal-centric setup (Neovim, tmux, zsh) and a documented reinstall plan, making a new machine reproducible from scratch.',
+    ],
+  },
+];
 ---
-<head>
-  <link rel="preload" href={pdfPath} as="fetch" type="application/pdf" crossorigin="anonymous">
-</head>
-<MainLayout title="resume/cv">
-  <embed 
-    src={pdfPath} 
-    type="application/pdf" 
-    width="100%" 
-    height="100%"
-  />
-</MainLayout>
+
+<Read title="resume/cv" heading="GUSTAVO LUÍS LUCHETTI" class="cv">
+  <Fragment slot="sub">
+    <address>
+      <p>São Paulo, Brazil</p>
+      <p>
+        Contact: <a href="mailto:gustavo@luchetti.dev">gustavo@luchetti.dev</a> |{" "}
+        <a href="https://linkedin.com/in/gustaluchetti">linkedin.com/in/gustaluchetti</a>
+      </p>
+    </address>
+    <p class="files"><a href="/cv.pdf">cv.pdf</a> <a href="/cv.docx">cv.docx</a></p>
+  </Fragment>
+
+  <p class="field"><strong>PLATFORM ENGINEERING | DEVOPS | BACKEND</strong></p>
+
+  <section>
+    <h2>SUMMARY OF QUALIFICATIONS</h2>
+    <ul>{summary.map((point) => <li>{point}</li>)}</ul>
+  </section>
+
+  <section>
+    <h2>PROFESSIONAL EXPERIENCE</h2>
+    {
+      experience.map(({ name, when, about, role, points }) => (
+        <article>
+          <div class="job">
+            <h3>{name}</h3>
+            <span class="when">{when}</span>
+          </div>
+          <p class="about">{about}</p>
+          <p><strong>{role}</strong></p>
+          <ul>{points.map((point) => <li>{point}</li>)}</ul>
+        </article>
+      ))
+    }
+  </section>
+
+  <section>
+    <h2>EDUCATION AND LANGUAGES</h2>
+    <ul class="plain">{education.map(([what, where]) => <li><strong>{what}</strong>{where}</li>)}</ul>
+  </section>
+
+  <section>
+    <h2>PERSONAL PROJECTS</h2>
+    {
+      projects.map(({ name, when, about, points }) => (
+        <article>
+          <div class="job">
+            <h3>{name}</h3>
+            <span class="when">{when}</span>
+          </div>
+          <p class="about">{about}</p>
+          <ul>{points.map((point) => <li>{point}</li>)}</ul>
+        </article>
+      ))
+    }
+  </section>
+</Read>

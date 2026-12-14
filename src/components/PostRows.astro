@@ -1,0 +1,16 @@
+---
+import { day, posts } from '../lib/posts';
+---
+
+<ol class="rows">
+  {
+    (await posts()).map((post) => (
+      <li>
+        <a class:list={['row', { draft: post.data.draft }]} href={`/blog/${post.id}`}>
+          <time datetime={day(post.data.pub_date)}>{day(post.data.pub_date)}</time>
+          <span class="t">{post.data.title}</span>
+        </a>
+      </li>
+    ))
+  }
+</ol>
