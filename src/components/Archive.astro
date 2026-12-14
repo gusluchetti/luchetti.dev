@@ -24,14 +24,14 @@ const tabs = ['blog', 'projects', 'tidbits'];
       <div class="pad">
         <ul class="rows">
           {
-            projects.map(({ name, tag, href }) => (
+            projects.map(({ name, tag, href, site }) => (
               <li>
                 {href ? (
-                  <a class="row" href={href}>
-                    <span class="t">{name}</span>
+                  <div class="row">
+                    <a class="t" href={site ?? href}>{name}</a>
                     <span class="tag">{tag}</span>
-                    <GitHubMark />
-                  </a>
+                    <a class="gh" href={href} aria-label={`${name} on GitHub`}><GitHubMark /></a>
+                  </div>
                 ) : (
                   <span class="row veil" tabindex="0">
                     <span class="t">{name}</span>

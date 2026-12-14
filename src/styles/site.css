@@ -158,13 +158,14 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 .rows time,.rows .tag{font-variant-numeric:tabular-nums; white-space:nowrap}   /* full strength: faded text on the metals falls short on contrast */
 .rows .tag{font-size:.9em}
 .rows .draft{opacity:.5}
-.rows .gh{margin-left:auto; align-self:center}   /* where the row leads */
-/* a row lights up in its card's own metal: the lit tone dithered over it, a rim line on top, and the title as the one spot of color */
-.rows a:focus-visible,.rows a:active{background-image:var(--lit); background-size:var(--cell) var(--cell); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
-.rows a:focus-visible .t,.rows a:active .t{color:var(--a)}
+/* a project row holds two links: its name (the project itself) and the GitHub mark at the far end (its repository) */
+.rows a.gh{display:flex; margin-left:auto; align-self:center; padding:var(--u); margin-block:calc(var(--u)*-1); margin-right:calc(var(--u)*-.5)}
+/* a row lights up in its card's own metal: the lit tone dithered over it, and the link under the pointer as the one spot of color */
+.rows a.row:focus-visible,.rows a.row:active,.rows .row:has(a:focus-visible),.rows .row:has(a:active){background-image:var(--lit); background-size:var(--cell) var(--cell)}
+.rows a.row:focus-visible .t,.rows a.row:active .t,.rows a.t:focus-visible,.rows a.t:active,.rows a.gh:focus-visible,.rows a.gh:active{color:var(--a)}
 @media (hover:hover){                                   /* only where there is a pointer to hover with, so it never sticks after a tap */
-  .rows a:hover{background-image:var(--lit); background-size:var(--cell) var(--cell); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
-  .rows a:hover .t{color:var(--a)}
+  .rows .row:not(.veil):hover{background-image:var(--lit); background-size:var(--cell) var(--cell)}
+  .rows a.row:hover .t,.rows a.t:hover,.rows a.gh:hover{color:var(--a)}
 }
 /* a project still being built: its name sits under a shimmer of dots until it is pointed at, focused or pressed */
 .veil .t{color:transparent; user-select:none; image-rendering:pixelated;
