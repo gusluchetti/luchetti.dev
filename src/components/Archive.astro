@@ -48,11 +48,18 @@ const tabs = ['blog', 'projects', 'tidbits'];
     <div class="fold"><div class="pad"><slot /></div></div>
   </section>
 </div>
-<!-- Without script there are no tabs to press, so every card lies open, one under the other. -->
+<!-- Without script there are no tabs to press, so on a narrow screen every card lies open, one under the other,
+     each under its own tab as a label. (A wide screen already shows them all.) -->
 <noscript>
   <style>
-    .archive .card { grid-area: auto; grid-template-rows: 1fr; margin-top: var(--gap); border-radius: var(--pr); box-shadow: inset 0 var(--rimw) 0 var(--rim); }
-    .tabs { display: none; }
+    @media (max-width: 61.99rem) {
+      .tabs { display: contents; }
+      .archive .tab { flex: none; justify-self: start; justify-content: flex-start; padding-left: calc(var(--u) * 1.5); padding-right: calc(var(--u) * 1.5); cursor: default; filter: none; background: var(--metaltop); position: relative; z-index: 2; margin-bottom: calc(var(--rimw) * -1); }
+      .archive .card { grid-area: auto; grid-template-rows: 1fr; border-top-right-radius: var(--pr); box-shadow: inset 0 var(--rimw) 0 var(--rim); }
+      #tab0 { order: 1; } #card0 { order: 2; }
+      #tab1 { order: 3; margin-top: var(--section); } #card1 { order: 4; }
+      #tab2 { order: 5; margin-top: var(--section); } #card2 { order: 6; }
+    }
   </style>
 </noscript>
 <script>

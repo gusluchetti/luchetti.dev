@@ -67,11 +67,11 @@ const education = [
 const projects = [
   {
     name: 'DONGURI.APP',
-    when: 'Dec/2025 – Mar/2026',
-    about: 'Media tracker for movies, anime, TV shows and games, built on AT Protocol with Wikidata as the catalog source.',
+    when: 'Active',
+    about: 'Media tracker for movies, anime, TV shows and games, with Wikidata as the catalog source and sign-in through AT Protocol (Bluesky).',
     points: [
       'Wikidata import pipeline with incremental sync, loading ~1.29M catalog records into PostgreSQL;',
-      'Deployment on Fly.io and Neon, with the app and database co-located in a single region (US-East) to eliminate cross-region latency.',
+      'Deployment on a single VM with Docker Compose (app and PostgreSQL behind Caddy), with CI publishing the image and automatic deploys once tests pass.',
     ],
   },
   {
@@ -100,10 +100,8 @@ const projects = [
   <Fragment slot="sub">
     <address>
       <p>São Paulo, Brazil</p>
-      <p>
-        Contact: <a href="mailto:gustavo@luchetti.dev">gustavo@luchetti.dev</a> |{" "}
-        <a href="https://linkedin.com/in/gustaluchetti">linkedin.com/in/gustaluchetti</a>
-      </p>
+      <p><a href="mailto:gustavo@luchetti.dev">gustavo@luchetti.dev</a></p>
+      <p><a href="https://linkedin.com/in/gustaluchetti">linkedin.com/in/gustaluchetti</a></p>
     </address>
     <p class="files"><a href="/cv.pdf">cv.pdf</a> <a href="/cv.docx">cv.docx</a></p>
   </Fragment>

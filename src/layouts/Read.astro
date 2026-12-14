@@ -13,7 +13,7 @@ const { title, heading = title, description } = Astro.props.frontmatter ?? Astro
 ---
 
 <Base title={title!} description={description}>
-  <main class:list={['page read', Astro.props.class]}>
+  <main id="content" tabindex="-1" class:list={['page read', Astro.props.class]}>
     <header class="title">
       <h1>{heading}</h1>
       <slot name="sub" />

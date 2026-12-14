@@ -6,7 +6,6 @@
   color-scheme:dark;
   /* spacing: everything is a multiple of one unit */
   --gutter:clamp(calc(var(--u)*2),5vw,calc(var(--u)*4));   /* page edge to content: grows with the screen */
-  --padtop:calc(var(--u)*1.5);                              /* bar to the first thing under it */
   --gap:calc(var(--u)*2);                                   /* between things that belong together */
   --section:calc(var(--u)*4);                               /* between sections */
   --textface:"Martian Mono",ui-monospace,Menlo,Consolas,monospace; --display:"Allo",ui-rounded,system-ui,sans-serif;
@@ -15,38 +14,109 @@
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{min-height:100dvh; display:flex; flex-direction:column}
 body{margin:0; background:var(--ground); color:var(--text); font-family:var(--textface); font-size:var(--base); line-height:1.55; -webkit-font-smoothing:antialiased}
 a{color:inherit; text-decoration:none}
 :focus-visible{outline:2px solid var(--a); outline-offset:2px}
-h1,.tab span{font-family:var(--display); font-weight:625}
+h1,.tab span,.file h2{font-family:var(--display); font-weight:625}
 
 /* top bar: the metal, dissolving into the ground and drifting slowly */
 .top{position:relative; overflow-x:clip}                 /* the bar's canvas is a whole number of dots wide, which can be a pixel wider than the screen */
-.bar{position:relative; z-index:2; display:flex; align-items:center; gap:calc(var(--u)*2);
-  color:var(--bartext); padding:calc(var(--u)*.75) var(--gutter)}
-.mark{line-height:0}
-.bar nav{flex:1; display:flex; justify-content:space-around; gap:calc(var(--u)*2)}   /* the links share the whole bar, so there is room for more */
+.bar{position:relative; display:flex; align-items:center; gap:calc(var(--u)*2);
+  color:var(--bartext); padding:var(--u) var(--gutter); max-width:68rem; margin:0 auto}
+.bar nav{flex:1; display:flex; justify-content:space-around; gap:calc(var(--u)*2); font-size:clamp(15px,4.4vw,19px); text-transform:uppercase; letter-spacing:.06em}   /* the links share the whole bar, so there is room for more */
+/* the links take the inverse of whatever part of the band is behind them, so they shift as it drifts */
+.bar nav a{color:#fff; font-weight:700; mix-blend-mode:difference}
+/* the bar and the foot before anything is drawn (no script, or the script not there yet): the same colors as a plain
+   gradient, with the same dithered edge. The drawn ones take over once they are up. */
+.top::before,.foot::before{content:""; position:absolute; left:50%; translate:-50% 0; width:min(100%,calc(68rem + 128px)); background:var(--bar); pointer-events:none;
+  mask-repeat:no-repeat,repeat-x; -webkit-mask-repeat:no-repeat,repeat-x}
+.top::before{top:0; height:calc(100% + var(--band));
+  mask-image:linear-gradient(#000,#000),var(--dissolve); mask-size:100% calc(100% - var(--band) + 1px),var(--cell) var(--band); mask-position:0 0,0 100%;
+  -webkit-mask-image:linear-gradient(#000,#000),var(--dissolve); -webkit-mask-size:100% calc(100% - var(--band) + 1px),var(--cell) var(--band); -webkit-mask-position:0 0,0 100%}
+.foot::before{bottom:0; height:100%; scale:1 -1;
+  mask-image:linear-gradient(#000,#000),var(--dissolve-foot); mask-size:100% calc(100% - 15px),var(--cell) 16px; mask-position:0 0,0 100%;
+  -webkit-mask-image:linear-gradient(#000,#000),var(--dissolve-foot); -webkit-mask-size:100% calc(100% - 15px),var(--cell) 16px; -webkit-mask-position:0 0,0 100%}
+.top.live::before,.foot.live::before{display:none}
 .bar nav a:hover{text-decoration:underline; text-underline-offset:.25em}
 #band{position:absolute; left:0; top:0; z-index:0; image-rendering:pixelated; pointer-events:none}
 
-.inner{--band:56px}   /* away from the home page the dissolve is kept short */
-
-.page{position:relative; z-index:1; max-width:84rem; margin:0 auto; padding:var(--padtop) var(--gutter) calc(var(--u)*12)}
+.page{position:relative; z-index:1; flex:1; width:100%; max-width:68rem; margin:0 auto; padding:calc(var(--band) + var(--gap)) var(--gutter) calc(var(--u)*4)}   /* everything starts below the bar's dissolve */
 .page > * + *{margin-top:var(--section)}
 
-/* the greeting: portrait and headline side by side, close under the bar. Their row is at least as tall as the bar's dissolve,
-   so the intro always starts a clear gap below where the dissolve ends, whatever its length. */
-.who{container-type:inline-size; display:grid; grid-template-rows:minmax(calc(var(--band) - var(--padtop)),auto) auto; row-gap:var(--gap)}
+/* for screen readers only, and a link past the bar that shows when the keyboard reaches it */
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.skip{position:absolute; z-index:5; left:var(--gutter); top:-4rem; padding:var(--u) calc(var(--u)*1.5); background:var(--code); color:var(--text); border-radius:var(--rowr)}
+.skip:focus{top:var(--u)}
+main:focus{outline:none}
+/* the foot of the page: one quiet line */
+.foot{position:relative; overflow-x:clip; min-height:44px; display:flex; align-items:flex-end; color:var(--bartext); font-size:11px}
+.feet{position:relative; z-index:1; flex:1; display:flex; justify-content:space-between; align-items:center; gap:calc(var(--u)*1.5); max-width:68rem; margin:0 auto; padding:0 var(--gutter) 5px}
+.links{margin:0; display:flex; align-items:center; gap:calc(var(--u)*1.25); white-space:nowrap}
+.links a,#keyhelp{display:flex; padding:8px 5px 5px; margin:-8px -5px -5px}   /* small marks, but a full-size place to press */
+.links a:hover,.foot button:hover{color:var(--text)}
+.links a:hover{text-decoration:underline; text-underline-offset:.25em}
+.links svg{width:14px; height:14px}
+@media (max-width:26rem){ .links .wide{display:none} }
+@media (hover:none){ #keyhelp{display:none} }
+/* the theme menu: a small sheet that opens upward from its button */
+.theme{position:relative; white-space:nowrap}
+.menu{display:none; position:absolute; right:0; bottom:calc(100% + 6px); min-width:100%; padding:calc(var(--u)*.5); background:var(--code); border:1px solid color-mix(in oklab,var(--bartext) 35%,transparent); border-radius:var(--rowr); white-space:nowrap}
+.menu::after{content:""; position:absolute; left:0; right:0; top:100%; height:8px}   /* so the pointer can cross the gap */
+.theme:hover .menu,.theme:focus-within .menu,.theme.open .menu{display:grid}
+.foot .menu button{display:flex; align-items:center; justify-content:space-between; gap:var(--u); width:100%; margin:0; padding:calc(var(--u)*.75) var(--u); font-weight:400; text-align:left; border-radius:calc(var(--rowr) - 2px)}
+.foot .menu button:hover{background:color-mix(in oklab,var(--bartext) 14%,transparent); text-decoration:none}
+.foot .menu [aria-pressed]::before{content:""; width:6px; height:6px; margin-right:calc(var(--u)*-.25); order:-1; flex:none; border:1px solid currentColor}
+.foot .menu [aria-pressed=true]{font-weight:700; color:var(--text)} .foot .menu [aria-pressed=true]::before{background:var(--a); border-color:var(--a)}
+.foot .menu [aria-pressed] {justify-content:flex-start}
+#share{color:var(--a); border-bottom:1px dotted color-mix(in oklab,var(--bartext) 35%,transparent); border-radius:0; margin-bottom:calc(var(--u)*.25)}
+/* the list of keyboard shortcuts */
+#keys{position:fixed; z-index:9; left:50%; bottom:52px; translate:-50% 0; margin:0; display:flex; gap:calc(var(--u)*2); padding:var(--u) calc(var(--u)*1.5); background:var(--code); border:1px solid color-mix(in oklab,var(--bartext) 35%,transparent); border-radius:var(--rowr); color:var(--text); white-space:nowrap}
+#keys[hidden]{display:none}
+#keys div{display:flex; align-items:center; gap:calc(var(--u)*.75)} #keys dt{display:flex; gap:2px} #keys dd{margin:0; color:var(--muted)}
+#keys button{font:inherit; font-weight:700; color:var(--a); background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-underline-offset:.25em}
+@media (max-width:46rem){ #keys{flex-wrap:wrap; justify-content:center; white-space:normal; width:max-content; max-width:calc(100vw - 2*var(--gutter))} }
+/* a high-contrast mode picks its own colors: the bands step aside so nothing sits on a picture */
+@media (forced-colors:active){ .bar nav a{mix-blend-mode:normal; color:LinkText} #band,#underband,.top::before,.foot::before{display:none} .foot{color:CanvasText} }
+kbd{font:inherit; font-weight:700; min-width:1.7em; padding:1px 4px; text-align:center; color:var(--a); border:1px solid currentColor; border-radius:3px}
+/* a page that is not written yet */
+.soon{display:grid; gap:var(--u); max-width:32rem; padding:calc(var(--u)*2); border:1px dashed var(--a); border-radius:var(--pr); color:var(--muted)}
+.soon p{margin:0} .soon .big{font-family:var(--display); font-weight:625; font-size:26px; color:var(--text)}
+.soon .big{display:flex; align-items:center; gap:var(--u)} .soon .big svg{color:var(--a); flex:none}
+/* the stripes slide by moving a wider strip sideways, which the browser can do without repainting anything */
+.soon .stripes{height:calc(var(--tile)*.75); overflow:hidden; position:relative}
+.soon .stripes::before{content:""; position:absolute; inset:0 calc(var(--tile)*-1) 0 0; background:var(--a); mask:var(--stripe) 0 0/var(--tile) var(--tile); -webkit-mask:var(--stripe) 0 0/var(--tile) var(--tile);
+  animation:roadwork 1s steps(8) infinite; will-change:transform}   /* one dot at a time */
+@keyframes roadwork{to{transform:translateX(calc(var(--tile)*-1))}}
+@media (prefers-reduced-motion:reduce){ .soon .stripes::before{animation:none} }
+#underband{position:absolute; left:0; bottom:0; image-rendering:pixelated; pointer-events:none}
+.foot button{font:inherit; color:inherit; background:none; border:0; padding:8px 0 5px; margin:-8px 0 -5px; cursor:pointer}
+.foot b{font-weight:700}
+/* very faint lines down both sides of the content, in the ground's own metal, where the screen is wide enough to have sides */
+@media (min-width:72rem){
+  .page::before,.page::after{content:""; position:absolute; top:0; bottom:0; width:calc(var(--dot)*1px); pointer-events:none;
+    background-image:var(--lit2); background-size:var(--cell) var(--cell); image-rendering:pixelated; opacity:.45;
+    /* nothing until just above where the content starts, then a long ease in; and a long ease out again above the foot */
+    mask-image:linear-gradient(to bottom,transparent calc(var(--band) + var(--gap) - 5px),#000 calc(var(--band) + var(--gap) + var(--u)*20),#000 calc(100% - var(--u)*20),transparent 100%)}
+  .page::before{left:0} .page::after{right:0}
+}
+
+/* the greeting: portrait and headline side by side, then the intro */
+.who{container-type:inline-size; display:grid; row-gap:var(--gap)}
+.side{display:none}
 .hello{display:flex; align-items:center; gap:var(--gap); align-self:start}
-#guy{display:block; padding:0; border:0; background:none; cursor:pointer; border-radius:var(--frame); line-height:0}
+#guy{display:block; flex:none; padding:0; border:0; background:none; cursor:pointer; border-radius:var(--frame); line-height:0}
 #guy canvas{width:var(--guy); height:var(--guy); border-radius:var(--frame); image-rendering:pixelated; display:block;
   background:url("/jamie.png") 0 0/100%}               /* the still picture, for when he cannot be drawn */
-#guy.nudge canvas{animation:nudge .24s steps(3)}
-@keyframes nudge{50%{transform:translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){#guy.nudge canvas{animation:none}}
+.js #guy canvas{background-image:none}                   /* with script he is drawn in the visit's own colors, so the still one stays away */
+
+.spark.cheer{color:var(--a); font-size:22px; font-family:var(--display); font-weight:625}
+.spark{position:fixed; z-index:10; pointer-events:none; white-space:nowrap; color:var(--text); font-size:13px; opacity:0}   /* regular weight: the font is already loaded, so the word never shows in a stand-in face */
 
 h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
-.who h1{font-size:min(var(--head),calc((100cqw - var(--guy) - var(--gap))/6.4)); max-width:16ch}   /* never larger than fits beside the portrait in two lines */
+.hello img{width:var(--sushi); height:auto; flex:none; image-rendering:pixelated}
+.who{--sushi:56px}
+.who h1{font-size:min(var(--head),calc((100cqw - var(--sushi) - var(--gap))/6.4)); max-width:16ch}   /* never larger than fits beside the sushi */
 .lede{margin:0; max-width:44ch; color:var(--muted); text-wrap:pretty}
 
 /* the three metals: each sheet is anodized in one of the palette's hues */
@@ -85,10 +155,10 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 .rows .row{display:flex; flex-wrap:wrap; align-items:baseline; gap:calc(var(--u)*.25) var(--gap);
   padding:calc(var(--u)*1.25) calc(var(--u)*.5); border-radius:var(--rowr)}
 .rows time + .t{flex:1 1 14rem; min-width:0}            /* a post title sits beside its date when there is room, and drops under it when there is not */
-.rows time,.rows .tag{opacity:.68; font-variant-numeric:tabular-nums; white-space:nowrap}
+.rows time,.rows .tag{font-variant-numeric:tabular-nums; white-space:nowrap}   /* full strength: faded text on the metals falls short on contrast */
 .rows .tag{font-size:.9em}
 .rows .draft{opacity:.5}
-.rows .gh{margin-left:auto; align-self:center; opacity:.68}   /* where the row leads */
+.rows .gh{margin-left:auto; align-self:center}   /* where the row leads */
 /* a row lights up in its card's own metal: the lit tone dithered over it, a rim line on top, and the title as the one spot of color */
 .rows a:focus-visible,.rows a:active{background-image:var(--lit); background-size:var(--cell) var(--cell); box-shadow:inset 0 var(--rimw) 0 var(--rim)}
 .rows a:focus-visible .t,.rows a:active .t{color:var(--a)}
@@ -104,13 +174,33 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 .veil:hover .t,.veil:focus .t,.veil:active .t{color:inherit; background-image:none}
 @media (prefers-reduced-motion:reduce){.veil .t{animation:none}}
 
-/* a sheet on its own (the blog index) starts clear of the dissolve */
-.page > .card{margin-top:calc(var(--band) - var(--padtop) + var(--gap)); max-width:56rem}
+/* the blog: every post is a folder of its own, its date on the tab. The dotted line at the bottom is as long as the post is. */
+/* the blog's shelf: each post a slab with its date down the spine. The three metals again, but every post turns
+   the hue a step further, so no two neighbors match (and they do not pass for the home page's folders). */
+.shelf{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--u)*2.5)}
+.file{container-type:inline-size}
+.file a{display:grid; grid-template-columns:auto minmax(0,1fr); filter:hue-rotate(var(--h,0deg)); transition:translate .15s steps(2)}
+.file time{writing-mode:vertical-rl; rotate:180deg; display:flex; align-items:center; justify-content:center; padding:calc(var(--u)*1.5) calc(var(--u)*.9);
+  border-radius:0 var(--pr) var(--pr) 0; color:var(--on); background:var(--metaltop); font-size:12px; letter-spacing:.08em; font-variant-numeric:tabular-nums}
+.file .card{border-radius:0 var(--pr) var(--pr) 0; padding:calc(var(--u)*2.25) calc(var(--u)*2) calc(var(--u)*2)}
+.file h2{font-size:clamp(24px,7cqw,34px); line-height:1.05; letter-spacing:-.01em; margin:0; text-wrap:balance}
+.file p{margin:var(--u) 0 0; text-wrap:pretty}
+.file .len{display:block; margin-top:calc(var(--u)*2.5); height:calc(var(--dot)*1px); width:calc(var(--n)*100%); min-width:var(--cell);
+  background-image:var(--rule); background-size:var(--cell) var(--cell); image-rendering:pixelated}
+.file.draft{opacity:.5}
+/* under the pointer a slab turns into its own inverse, like the links on the bar */
+.file a:focus-visible,.file a:active{filter:hue-rotate(var(--h,0deg)) invert(1)}
+@media (hover:hover){ .file a:hover{translate:0 calc(var(--dot)*-2px); filter:hue-rotate(var(--h,0deg)) invert(1)} }
+@media (prefers-reduced-motion:reduce){.file a{transition:none}}
+@media (min-width:46rem){
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:calc(var(--u)*2.5)}
+  .file:nth-child(even){margin-top:calc(var(--u)*3)}        /* set a step lower than its neighbor */
+}
 
-/* reading pages: a title over the dissolve, then one column on the plain ground.
+/* reading pages: a title, then one column on the plain ground.
    Set for long reading: a little larger than the interface, about 66 characters to the line, and open leading. */
 .read{max-width:calc(66ch*1.2 + var(--gutter)*2)}
-.title{display:grid; align-content:center; gap:var(--u); min-height:calc(var(--band) - var(--padtop))}
+.title{display:grid; align-content:start; gap:var(--u)}
 .title h1{font-size:min(44px,10vw)}
 .title p,.title address,.sub{margin:0; color:var(--muted); font-style:normal}
 .prose{line-height:1.75; max-width:66ch; overflow-wrap:break-word}
@@ -140,11 +230,9 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
 
 /* desktop: the page's opening stays put on the left, and what it leads to takes the room on the right */
 @media (min-width:62rem){
-  .home,.read{display:grid; grid-template-columns:minmax(17rem,1fr) minmax(0,2.2fr); gap:calc(var(--u)*6); align-items:start; max-width:84rem}
+  .home,.read{display:grid; grid-template-columns:minmax(17rem,1fr) minmax(0,2.2fr); gap:calc(var(--u)*6); align-items:start; max-width:68rem}
   .home > * + *,.read > * + *{margin-top:0}
-  .who,.title{position:sticky; top:var(--padtop)}
-  .title{align-content:start; padding-top:calc(var(--u)*3)}
-  .archive,.prose{margin-top:calc(var(--band) - var(--padtop) + var(--gap))}      /* level with the intro, clear of the dissolve */
+  .who,.title{position:sticky; top:var(--gap)}
   .prose{font-size:15px}
 
   /* the archive has room to lay every card out at once, each under its own tab: nothing to switch between */
@@ -153,17 +241,20 @@ h1{line-height:1.02; letter-spacing:-.01em; margin:0; text-wrap:balance}
   .tab,.tab[aria-selected]{grid-column-end:span 4; justify-self:start; align-self:end; cursor:default;
     filter:none; background:var(--metaltop); position:relative; z-index:2; margin-bottom:calc(var(--rimw)*-1); padding-bottom:calc(var(--u)*.6 + var(--rimw))}
   .archive .card{grid-template-rows:1fr; z-index:1; box-shadow:inset 0 var(--rimw) 0 var(--rim); transition:none}
-  #tab0{grid-area:1/1} #card0{grid-area:2/1/3/9}
-  #tab2{grid-area:1/9} #card2{grid-area:2/9/3/13}
-  #tab1{grid-area:3/3; margin-top:var(--section)} #card1{grid-area:4/3/5/9}
-  #tab2,#card2{translate:0 calc(var(--u)*5)}           /* set a step lower than its neighbor */
+  #tab0{grid-area:1/1} #card0{grid-area:2/1/3/12}
+  #tab1{grid-area:3/3; margin-top:var(--section)} #card1{grid-area:4/3/5/13}
+  /* the tidbits sit under the intro instead, as a sheet of their own */
+  #tab2,#card2{display:none}
+  .side{display:block; margin-top:var(--gap)}
+  .side .tab{display:inline-flex}
+  .side .card{border-top-left-radius:0; max-width:22rem}
 }
 
 /* on paper the cv is a plain document: black on white, no site around it */
 @media print{
   @page{margin:15mm}
   :root{color-scheme:light; --text:#000; --muted:#000; --a:#000; --ground:#fff}
-  .top,.cv .files{display:none}
+  .top,.foot,.cv .files{display:none}
   body{font:10pt/1.3 Calibri,Carlito,"Liberation Sans",Arial,sans-serif}
   .page.read{display:block; max-width:none; padding:0}
   .read .title{position:static; display:block; min-height:0; padding:0; text-align:center}

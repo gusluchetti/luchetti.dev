@@ -2,6 +2,7 @@ import { S } from '../lib/settings';
 import { metal } from '../lib/metal';
 import { palette } from '../lib/palette';
 import { BAYER, TAU, css, oklch, seeded } from '../lib/util';
+import { navigate } from 'astro:transitions/client';
 import { currentSeed, onReroll, reroll } from './seed';
 
 /* Jamie: a 3D body, ray-marched in one fragment shader at dot resolution and shaded as satin metal.
@@ -66,7 +67,7 @@ void main(){
   fL=vec3(uFeet.xy,.04); fR=vec3(uFeet.zw,.04);
 
   vec3 p=vec3(uv,2.5); bool hit=false; float t=0.;
-  for(int i=0;i<90;i++){ p=vec3(uv,2.5-t); float d=map(p); if(d<.004){ hit=true; break; } t+=d*.7; if(t>5.) break; }
+  for(int i=0;i<48;i++){ p=vec3(uv,2.5-t); float d=map(p); if(d<.004){ hit=true; break; } t+=d*.7; if(t>5.) break; }
   vec4 col=vec4(0.);
   if(hit){
     vec2 e=vec2(.012,-.012);
@@ -84,27 +85,37 @@ const glCanvas = document.createElement('canvas');
 glCanvas.width = glCanvas.height = N;
 const gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
 const U: Record<string, WebGLUniformLocation | null> = {};
-if (gl) {
+
+/* The shader is compiled off the main thread where the browser can (it takes a while on some GPUs), so the page
+   never waits on it: until it is ready the still picture behind the canvas shows. */
+function build(gl: WebGLRenderingContext, ready: () => void) {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const shader = (type: number, src: string) => {
     const o = gl.createShader(type)!;
     gl.shaderSource(o, src); gl.compileShader(o);
-    if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o));
     return o;
   };
-  const prog = gl.createProgram()!;
+  const prog = gl.createProgram()!, frag = shader(gl.FRAGMENT_SHADER, FRAG);
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }'));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
-  gl.bindAttribLocation(prog, 0, 'a'); gl.linkProgram(prog); gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 8, 8, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array(BAYER.map((v) => Math.round(v * 255))));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  for (const n of ['uRes', 'uBayer', 'uShade', 'uInk', 'uTint', 'uLight', 'uH', 'uC', 'uP', 'uHands', 'uFeet', 'uHeadR', 'uTorso', 'uLimb', 'uExt', 'uRim', 'uTones']) U[n] = gl.getUniformLocation(prog, n);
-  gl.uniform1i(U.uBayer, 0);
-  gl.viewport(0, 0, N, N); gl.uniform2f(U.uRes, N, N);
-  gl.uniform1f(U.uRim, S.jamieRim); gl.uniform1f(U.uTones, S.tones);
+  gl.attachShader(prog, frag);
+  gl.bindAttribLocation(prog, 0, 'a'); gl.linkProgram(prog);
+  const finish = () => {
+    if (parallel && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) { requestAnimationFrame(finish); return; }
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getShaderInfoLog(frag) || gl.getProgramInfoLog(prog)); return; }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 8, 8, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array(BAYER.map((v) => Math.round(v * 255))));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    for (const n of ['uRes', 'uBayer', 'uShade', 'uInk', 'uTint', 'uLight', 'uH', 'uC', 'uP', 'uHands', 'uFeet', 'uHeadR', 'uTorso', 'uLimb', 'uExt', 'uRim', 'uTones']) U[n] = gl.getUniformLocation(prog, n);
+    gl.uniform1i(U.uBayer, 0);
+    gl.viewport(0, 0, N, N); gl.uniform2f(U.uRes, N, N);
+    gl.uniform1f(U.uRim, S.jamieRim); gl.uniform1f(U.uTones, S.tones);
+    ready();
+  };
+  requestAnimationFrame(() => setTimeout(finish));   // after the page's first paint
 }
 
 /* His build, in body units. k turns units into pixels. */
@@ -124,17 +135,20 @@ function pose(lookX: number, breath: number) {
 
 const portrait = canvas.getContext('2d')!, backdrop = document.createElement('canvas');
 backdrop.width = backdrop.height = canvas.width = canvas.height = N;
-const eye = { look: [0, 0], blink: 0, blinkAt: 2, breath: 0, ptr: null as number[] | null, moved: 0, t: 0, last: '', color: '#000' };
+let kept: number[] = [0, 0];   // where he was looking on the last page
+try { const l = JSON.parse(sessionStorage.getItem('guy')!).look; if (l.length === 2 && l.every(Number.isFinite)) kept = l; } catch {}
+const BLINK = 0.1;   // seconds, lids down and up again
+const eye = { look: kept, blink: 0, blinkAt: 2, breath: 0, ptr: null as number[] | null, moved: 0, t: 0, last: '', color: '#000' };
 
 /* Dress him and his backdrop from the seed: his whole body is one ramp, dark to mid to light, lit from the front;
    behind him, soft seeded pools of light in the ground's few dithered values. */
 function dress() {
-  const seed = currentSeed(), P = palette(seed), ch = 0.2 * Math.min(1.3, S.accent), ll = Math.hypot(0.34, 0.38, 0.86);
+  const seed = currentSeed(), P = palette(seed), ch = 0.2 * Math.min(1.3, S.accent) * (0.5 + 0.5 * P.chroma), ll = Math.hypot(0.34, 0.38, 0.86);
   gl!.uniform3fv(U.uShade, oklch(0.3, ch * 0.8, P.body)); gl!.uniform3fv(U.uInk, oklch(0.64, ch * 1.15, P.body)); gl!.uniform3fv(U.uTint, oklch(0.88, ch * 0.55, P.body));
   gl!.uniform3f(U.uLight, (0.34 * P.flip) / ll, 0.38 / ll, 0.86 / ll);
   eye.color = css(oklch(0.15, 0.03, P.body));
 
-  const M = metal(P.base), r = seeded(seed + '|backdrop'), g = backdrop.getContext('2d')!;
+  const M = metal(P.base, P.chroma), r = seeded(seed + '|backdrop'), g = backdrop.getContext('2d')!;
   const pools = Array.from({ length: 5 }, () => ({ x: r(), y: r(), s: 0.18 + r() * 0.3, w: 0.25 + r() * 0.45 })), ph = [r() * TAU, r() * TAU];
   const img = g.createImageData(N, N), d = img.data;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -175,38 +189,83 @@ function paint() {
   }
 }
 
-/* Drawn on every frame the screen shows: he breathes, blinks, watches the pointer, and looks around when it rests. */
+/* Checked on every frame the screen shows: he breathes, blinks, watches the pointer, and looks around when it rests. */
 function tick(ms: number) {
   requestAnimationFrame(tick);
   if (document.hidden) return;
   const r = guy.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
   const t = ms / 1000, dt = Math.min(0.05, t - (eye.t || t)); eye.t = t;
-  if (t >= eye.blinkAt + 0.16) eye.blinkAt = t + 2 + Math.random() * 4;
-  const bu = (t - eye.blinkAt) / 0.16; eye.blink = bu > 0 && bu < 1 ? Math.sin(Math.PI * bu) : 0;   // the lids close and open smoothly
+  if (t >= eye.blinkAt + BLINK) eye.blinkAt = t + 2 + Math.random() * 4;
+  const bu = (t - eye.blinkAt) / BLINK; eye.blink = bu > 0 && bu < 1 ? Math.sin(Math.PI * bu) : 0;   // the lids close and open smoothly
   const cl = (v: number) => Math.max(-1, Math.min(1, v)), idle = !eye.ptr || t - eye.moved > 4;
   const want = idle ? (still ? [0, 0] : [Math.sin(t * 0.6) * 0.7, Math.sin(t * 0.43) * 0.25]) : [cl((eye.ptr![0] - r.left - r.width / 2) / 260), cl((r.top + r.height / 2 - eye.ptr![1]) / 260)];
   const ease = 1 - Math.exp(-dt * 9);
   eye.look[0] += (want[0] - eye.look[0]) * ease; eye.look[1] += (want[1] - eye.look[1]) * ease;
   eye.breath = still ? 0 : Math.sin(t * 2.2) * 0.012;
-  if (still) { const key = eye.blink.toFixed(2) + '|' + eye.look.map((v) => v.toFixed(3)); if (key === eye.last) return; eye.last = key; }   // reduced motion: only when something changed
+  /* He is a few dozen dots, so most frames would come out the same picture: draw only when his pose has moved enough to show. */
+  const key = [eye.blink * 8, eye.look[0] * 60, eye.look[1] * 60, eye.breath * 250].map(Math.round).join();
+  if (key === eye.last) return; eye.last = key;
   paint();
 }
 
 /* Without WebGL the canvas stays empty and the still picture behind it shows instead. */
-if (gl) {
+if (!gl) canvas.style.backgroundImage = 'url(/jamie.png)';
+if (gl) build(gl, () => {
   for (const type of ['pointermove', 'pointerdown'] as const)   // a finger press counts: he looks at wherever was touched
     addEventListener(type, (e) => { eye.ptr = [e.clientX, e.clientY]; eye.moved = performance.now() / 1000; }, { passive: true });
   onReroll(dress);
   dress();
   requestAnimationFrame(tick);
+});
+
+/* One press gets a blink. Two quick presses pick new colors for the whole page. */
+/* Away from the home page he is the way back to it, and a press just goes there. */
+const atHome = () => location.pathname === '/';
+const away = guy.getAttribute('aria-label')!, home = guy.dataset.homeLabel!;
+const mark = () => {   // the bar outlives the page under it, so it is brought up to date after every move
+  guy.setAttribute('aria-label', atHome() ? home : away);
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.bar nav a')) {
+    if (location.pathname.startsWith(a.pathname)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+};
+document.addEventListener('astro:page-load', mark);
+mark();
+/* Every press sends a small hello flying from the pointer: straight out, like a spark, sideways or downward but never up.
+   When the press changes the colors, it is a cheer instead: larger, and in the new accent color. */
+const HELLOS = ["hi", "hey", "hiya", "sup", "yo", "heya", "hello", "howdy", "ahoy", "wassup", "hi hi", "heyo", "hullo", "greetings", "what's up", "hey hey", "yoo", "hey there", "hi there", "hello there", "well hello", "oh hey", "oh hi", "hiii", "heyyy", "yo yo", "sup sup", "howdy do", "good day", "g'day", "hey you", "hi friend", "hey friend", "hello friend", "hey pal", "hi pal", "hey buddy", "look who it is", "long time", "welcome", "welcome back", "nice to see you", "good to see you", "there you are", "you again", "peekaboo", "boop", "ope", "wotcha", "how do", "top of the morning", "salutations", "hail", "well met", "hi hello", "hello hello", "knock knock", "ello", "ey", "ayy", "ayo", "hey now", "what's good", "what's new", "how's it going", "how goes it", "you rang", "psst", "oh hello", "why hello", "erm..."];
+const CHEERS = ["wow", "woo", "ooh", "yay", "cool", "nice", "whoa", "sweet", "neat", "fancy", "lovely", "oooh", "aah", "tada", "bam", "zap", "fresh", "shiny", "pretty", "groovy", "slick", "snazzy", "yes", "dang", "look at that", "new fit", "ooh la la", "woohoo", "yippee", "love it", "so good", "okay!", "ta-da", "kapow", "wowza", "hot", "vibes", "oh nice", "big fan", "that's the one", "bingo bango bongo", "bang!"];
+const any = (words: string[]) => words[Math.floor(Math.random() * words.length)];
+function spark(e: MouseEvent, cheer = false) {
+  const r = guy.getBoundingClientRect(), el = document.createElement('span');
+  const [x, y] = e.detail ? [e.clientX, e.clientY] : [r.left + r.width / 2, r.bottom];   // from the keyboard there is no pointer: it leaves from under him
+  const angle = Math.random() * Math.PI, far = (cheer ? 64 : 44) + Math.random() * 28;   // 0 is right, a quarter turn is down, a half turn is left
+  el.className = cheer ? 'spark cheer' : 'spark'; el.setAttribute('aria-hidden', 'true');
+  el.textContent = any(cheer ? CHEERS : HELLOS);
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  document.body.append(el);
+  const at = (d: number) => `translate(-50%,-50%) translate(${Math.cos(angle) * d}px,${Math.sin(angle) * d}px)`;
+  el.animate([{ transform: at(still ? 12 + far : 12), opacity: 1 }, { transform: at(12 + far), opacity: 0 }], { duration: cheer ? 800 : 500, easing: 'linear' }).onfinish = () => el.remove();
 }
 
-/* One press gets a blink. Three quick presses pick new colors for the whole page. */
-let presses = 0, pressTimer = 0;
-guy.addEventListener('click', () => {
+/* One press: on the home page a hello, anywhere else the way home. Two quick presses, on any page: new colors and
+   a cheer, and nothing else. A single press waits a moment to see whether a second one is coming. */
+const PAIR = 260;   // ms
+let waiting = 0;
+function single(e: MouseEvent) { if (atHome()) spark(e); else navigate('/'); }
+guy.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // opening home in a new tab is left alone
+  e.preventDefault();
   eye.blinkAt = performance.now() / 1000;
-  guy.classList.remove('nudge'); void guy.offsetWidth; guy.classList.add('nudge');
-  clearTimeout(pressTimer);
-  if (++presses >= 3) { presses = 0; reroll(); return; }
-  pressTimer = window.setTimeout(() => { presses = 0; }, 600);
+  if (!e.detail) { single(e); return; }   // from the keyboard there is no second press to wait for
+  if (waiting) {
+    clearTimeout(waiting); waiting = 0;
+    if (reroll()) spark(e, true); else if (atHome()) spark(e);   // locked colors stay as they are
+    return;
+  }
+  waiting = window.setTimeout(() => { waiting = 0; single(e); }, PAIR);
+});
+
+/* Leaving for another page: keep his picture and where he was looking, so he is there at once on the next one. */
+addEventListener('pagehide', () => {
+  try { if (gl) sessionStorage.setItem('guy', JSON.stringify({ src: canvas.toDataURL(), look: eye.look })); } catch {}
 });

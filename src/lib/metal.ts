@@ -2,8 +2,8 @@ import { S } from './settings';
 import { BAYER, oklch, png, to8, type RGB } from './util';
 
 /* Anodized satin metal: one hue in a ramp of values, from the base tone up to the lit tone. */
-export function metal(hue: number) {
-  const cm = S.metalChroma * 0.28, amp = S.sheen * 0.3, N = S.tones;
+export function metal(hue: number, chroma: number = S.metalChroma) {
+  const cm = chroma * 0.266,   /* 0.28 was a touch too vivid */ amp = S.sheen * 0.3, N = S.tones;
   const Lb = S.metalL + 0.08 * Math.max(0, Math.cos(((hue - 100) * Math.PI) / 180));   // yellows and greens sit a little lighter, or they turn to mud when dark
   const tone = (q: number) => oklch(Math.min(0.98, Lb + amp * q), cm * (1 + 0.25 * q), hue);   // the lit tones carry the most color
   return {

@@ -1,25 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
 import Archive from '../components/Archive.astro';
+import { intro } from '../data/site';
 
-const intro =
-  'this is my blog/portfolio. i like to share things i’ve learned over the years, as a developer, a gamer, and as someone that has always wanted to get to the bottom of things.';
+const tidbits = 'terminal-fiend, keyboard-centered, cat owner, CS2 afficionado.';
 ---
 
 <Base title="luchetti.dev" description={intro} home>
-  <main class="page home">
+  <main id="content" tabindex="-1" class="page home">
     <section class="who">
       <div class="hello">
-        <button id="guy" type="button" aria-label="Jamie. Press three times to change the colors."><canvas></canvas></button>
-        <h1>hi, glad to have you!</h1>
+        <img src="/favicon.svg" alt="" width="56" height="56" />
+        <h1>luchetti.dev</h1>
       </div>
       <p class="lede">{intro}</p>
+      <div class="side">
+        <div class="tab m2"><span>tidbits</span></div>
+        <div class="card m2"><div class="pad"><p>{tidbits}</p></div></div>
+      </div>
     </section>
     <Archive>
-      <p>terminal-fiend, keyboard-centered, cat owner, CS2 afficionado.</p>
+      <p>{tidbits}</p>
     </Archive>
   </main>
-  <script>
-    import '../scripts/jamie';
-  </script>
 </Base>

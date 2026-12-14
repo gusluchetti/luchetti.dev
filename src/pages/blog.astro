@@ -1,10 +1,29 @@
 ---
 import Base from '../layouts/Base.astro';
-import PostRows from '../components/PostRows.astro';
+import { day, posts } from '../lib/posts';
+
+const all = await posts();
+const words = all.map((post) => (post.body ?? '').split(/\s+/).length), most = Math.max(1, ...words);
 ---
 
 <Base title="blog collection">
-  <main class="page">
-    <div class="card m0"><div class="pad"><PostRows /></div></div>
+  <main id="content" tabindex="-1" class="page">
+    <h1 class="sr">blog</h1>
+    <ol class="shelf">
+      {
+        all.map((post, i) => (
+          <li class:list={['file', `m${i % 3}`, { draft: post.data.draft }]} style={`--h:${(i * 37) % 360}deg`}>
+            <a href={`/blog/${post.id}`}>
+              <time datetime={day(post.data.pub_date)}>{day(post.data.pub_date)}</time>
+              <div class="card">
+                <h2>{post.data.title}</h2>
+                <p>{post.data.subtitle}</p>
+                <span class="len" style={`--n:${(words[i] / most).toFixed(3)}`} aria-hidden="true" />
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
   </main>
 </Base>
