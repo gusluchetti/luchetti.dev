@@ -1,0 +1,79 @@
+---
+/* A workbench for the colors, only while developing: it is left out of the built site. Open /lab. */
+import Base from '../layouts/Base.astro';
+import { HARMONIES, palette } from '../lib/palette';
+import { metal } from '../lib/metal';
+import { themeCss } from '../lib/theme';
+import { css } from '../lib/util';
+import { WORDS } from '../lib/words';
+import { S } from '../lib/settings';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { lab: 'lab' } }] : [];
+}
+
+const hue = 'sushi';
+const harmonyWords = HARMONIES.map((h) => WORDS.find((w) => palette(`${hue}-${w}`).harmony === h.name)!);
+const moodWords = [...WORDS].sort((a, b) => palette(`x-x-${a}`).chroma - palette(`x-x-${b}`).chroma).filter((_, i, all) => i % Math.floor(all.length / 6) === 0).slice(0, 6);
+const mix = (n: number, salt: number) => Array.from({ length: n }, (_, i) => [0, 1, 2].map((k) => WORDS[(i * 37 + k * 71 + salt * 13 + i * i * 5) % WORDS.length]).join('-'));
+const rows = [
+  { title: 'the design default', seeds: [S.seed] },
+  { title: 'word 1 turns the wheel (harmony and mood as designed)', seeds: ['sushi', 'ramen', 'feijoada', 'taco', 'pizza', 'mango'] },
+  { title: `word 2 picks the harmony (hue "${hue}", mood as designed)`, seeds: harmonyWords.map((w) => `${hue}-${w}`) },
+  { title: `word 3 picks the mood (hue "${hue}", harmony "${harmonyWords[2]}"), dusty to vivid`, seeds: moodWords.map((w) => `${hue}-${harmonyWords[2]}-${w}`) },
+  { title: 'three words, as a reroll gives them', seeds: mix(18, 1) },
+];
+const bar = (seed: string) => {
+  const P = palette(seed);
+  return `linear-gradient(90deg,${Array.from({ length: 12 }, (_, i) => css(metal(P.base + (i / 11 - 1 / 3) * P.span, P.chroma).tone(Math.pow(Math.sin((Math.PI * i) / 11), 1.5)))).join(',')})`;
+};
+---
+
+<Base title="lab">
+  <main id="content" tabindex="-1" class="page lab">
+    {
+      rows.map(({ title, seeds }) => (
+        <section>
+          <h2>{title}</h2>
+          <div class="swatches">
+            {seeds.map((seed) => {
+              const P = palette(seed);
+              return (
+                <button type="button" class="swatch" data-seed={seed} style={themeCss(seed)}>
+                  <span class="strip" style={`background:${bar(seed)}`} />
+                  <span class="name">{seed}</span>
+                  <span class="cards"><i class="m0">Aa</i><i class="m1">Aa</i><i class="m2">Aa</i></span>
+                  <span class="link">link</span>
+                  <span class="meta">{P.harmony} · chroma {P.chroma.toFixed(2)} · tint {P.tint.toFixed(2)} · span {Math.round(P.span)}°</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))
+    }
+  </main>
+</Base>
+
+<script>
+  import { setSeed } from '../scripts/seed';
+  /* A press tries the colors on right here, without leaving the page. */
+  document.addEventListener('click', (e) => {
+    const swatch = (e.target as Element).closest<HTMLElement>('.lab .swatch');
+    if (!swatch) return;
+    setSeed(swatch.dataset.seed!);
+  });
+</script>
+
+<style>
+  .lab h2 { font-size: 1em; margin: 0 0 var(--u); color: var(--muted); font-weight: 400; }
+  .lab section + section { margin-top: var(--section); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--gap); }
+  .swatch { font: inherit; text-align: left; border: 0; cursor: pointer; display: grid; gap: var(--u); padding: 0 var(--u) var(--u); background: var(--ground); color: var(--text); border-radius: var(--pr); overflow: hidden; outline: 1px solid #ffffff22; }
+  .strip { height: 20px; margin: 0 calc(var(--u) * -1); }
+  .name { font-family: var(--display); font-weight: 625; font-size: 18px; overflow-wrap: anywhere; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .cards i { font-style: normal; height: 56px; display: grid; place-items: center; color: var(--on); background: var(--metal); border-radius: var(--tr); box-shadow: inset 0 var(--rimw) 0 var(--rim); image-rendering: pixelated; }
+  .link { color: var(--a); }
+  .meta { color: var(--muted); font-size: 11px; }
+</style>

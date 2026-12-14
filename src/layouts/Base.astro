@@ -1,0 +1,100 @@
+---
+import '@fontsource/martian-mono/latin-400.css';
+import '@fontsource/martian-mono/latin-700.css';
+import '../styles/site.css';
+import text400 from '@fontsource/martian-mono/files/martian-mono-latin-400-normal.woff2?url';
+import { ClientRouter } from 'astro:transitions';
+import GitHubMark from '../components/GitHubMark.astro';
+import Mark from '../components/Mark.astro';
+import { links } from '../data/site';
+import { S } from '../lib/settings';
+import { firstScript } from '../lib/first';
+import { themeCss, tokens } from '../lib/theme';
+
+interface Props {
+  title: string;
+  description?: string;
+  home?: boolean;
+}
+const { title, description, home } = Astro.props;
+const path = Astro.url.pathname;
+const first = await firstScript();
+const nav = ['blog', 'now', 'cv', 'recs'];
+const built = new Date().toISOString().slice(0, 10);
+const keys = [['g', 'home'], ['b', 'blog'], ['n', 'now'], ['c', 'cv'], ['r', 'recs']];
+---
+
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="luchetti.dev" href={links.feed} />
+    <link rel="preload" href="/fonts/allo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={text400} as="font" type="font/woff2" crossorigin />
+    <ClientRouter fallback="swap" />
+    <style is:inline set:html={`:root{${tokens};${themeCss(S.seed)}}`}></style>
+    <!-- The visit's colors, picked and set before anything is painted (src/scripts/first.ts). Without script the page keeps the ones above. -->
+    <script is:inline set:html={first} />
+  </head>
+  <body class:list={{ inner: !home }}>
+    <!-- The bar stays as it is from page to page: only what is under it is swapped, so Jamie and the band never restart. -->
+    <header class="top" transition:persist>
+      <a class="skip" href="#content">skip to content</a>
+      <canvas id="band" aria-hidden="true"></canvas>
+      <div class="bar">
+        <a id="guy" href="/" aria-label="luchetti.dev" data-home-label="Jamie. Press two times to change the colors."><canvas></canvas></a>
+        <nav>
+          {nav.map((name) => <a href={`/${name}`} aria-current={path.startsWith(`/${name}`) ? 'page' : undefined}>{name}</a>)}
+        </nav>
+      </div>
+      <!-- Until the bar and Jamie are drawn again, show them as the last page left them. -->
+      <script is:inline>
+        try {
+          var b = JSON.parse(sessionStorage.getItem('band'));
+          if (b.view === document.documentElement.clientWidth) document.getElementById('band').style.cssText = b.css + ';background:url(' + b.src + ') 0 0/100% 100%';
+        } catch (e) {}
+        try { document.querySelector('#guy canvas').style.backgroundImage = 'url(' + JSON.parse(sessionStorage.getItem('guy')).src + ')'; } catch (e) {}
+      </script>
+    </header>
+    <slot />
+    <!-- The foot of the page: the bar's band again, still and upside down, with one quiet line on it. On the left,
+         where else to find things and when the site was last built. On the right, the colors: every visit gets its
+         own, and the menu can keep the ones on screen or copy a link to them. What needs script shows once it is there. -->
+    <footer class="foot" transition:persist>
+      <canvas id="underband" aria-hidden="true"></canvas>
+      <div class="feet">
+        <p class="links">
+          <a href={links.github} aria-label="GitHub"><GitHubMark /></a>
+          <a href={links.linkedin} aria-label="LinkedIn"><Mark name="linkedin" /></a>
+          <a href={links.feed} aria-label="RSS feed" data-astro-reload data-astro-prefetch="false"><Mark name="rss" /></a>
+          <a href={links.source}>source</a>
+          <span><span class="wide">updated </span><time datetime={built}>{built}</time></span>
+          <button id="keyhelp" type="button" aria-label="Keyboard shortcuts" aria-controls="keys" aria-expanded="false" hidden>?</button>
+        </p>
+        <div class="theme" hidden>
+          <button id="theme" type="button" aria-haspopup="true" aria-expanded="false">theme: <b>random</b></button>
+          <div class="menu" role="group" aria-label="Theme">
+            <button id="share" type="button" title="Copy a link to these colors"><span></span><Mark name="copy" size={12} /></button>
+            <button id="random" type="button" aria-pressed="true">random</button>
+            <button id="locked" type="button" aria-pressed="false">locked</button>
+          </div>
+        </div>
+      </div>
+      <dl id="keys" hidden>
+        {keys.map(([key, page]) => <div><dt><kbd>g</kbd><kbd>{key}</kbd></dt><dd>{page}</dd></div>)}
+        <div><dt>shortcuts</dt><dd><button id="keyswitch" type="button" aria-pressed="true">on</button></dd></div>
+      </dl>
+    </footer>
+    <script>
+      import '../scripts/bar';
+      import '../scripts/jamie';
+      import '../scripts/keys';
+    </script>
+  </body>
+</html>

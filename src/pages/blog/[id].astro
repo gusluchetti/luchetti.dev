@@ -1,0 +1,22 @@
+---
+import { render } from 'astro:content';
+import Read from '../../layouts/Read.astro';
+import { day, posts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  return (await posts()).map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { title, subtitle, pub_date } = post.data;
+const { Content } = await render(post);
+const minutes = Math.max(1, Math.round((post.body ?? '').split(/\s+/).length / 200));   // an unhurried 200 words a minute
+---
+
+<Read title={title} description={subtitle}>
+  <Fragment slot="sub">
+    <p>{subtitle}</p>
+    <p><time datetime={day(pub_date)}>{day(pub_date)}</time> · {minutes} min read</p>
+  </Fragment>
+  <Content />
+  <p><a href="/blog">&lt;= back to posts</a></p>
+</Read>

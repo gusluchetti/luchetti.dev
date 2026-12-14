@@ -1,0 +1,16 @@
+---
+import Mark from './Mark.astro';
+import { S } from '../lib/settings';
+
+/* A placeholder for a page that is not written yet. Its stripes are drawn on the page's dot grid: a tile eight dots
+   square, with a diagonal that climbs one dot at a time. */
+let d = '';
+for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 8 < 4) d += `M${x} ${y}h1v1h-1z`;
+const tile = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="${d}"/></svg>`)}")`;
+---
+
+<div class="soon" style={`--stripe:${tile}; --tile:${8 * S.dot}px`}>
+  <span class="stripes" aria-hidden="true"></span>
+  <p class="big"><Mark name="warn" size={32} />working on it</p>
+  <p>page not done yet! check back later</p>
+</div>

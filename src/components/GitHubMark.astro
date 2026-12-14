@@ -1,0 +1,24 @@
+---
+/* GitHub's mark, redrawn on a 16-dot grid to sit with the rest of the dithered page. */
+const dots = [
+  '.....######.....',
+  '...##########...',
+  '..############..',
+  '.##############.',
+  '.###.######.###.',
+  '####..####..####',
+  '###..........###',
+  '###..........###',
+  '###..........###',
+  '###..........###',
+  '####........####',
+  '#####......#####',
+  '.#..###..######.',
+  '..#..##..#####..',
+  '...#.##..####...',
+  '.....##..##.....',
+];
+const d = dots.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+---
+
+<svg class="gh" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d={d}></path></svg>

@@ -1,0 +1,67 @@
+---
+import PostRows from './PostRows.astro';
+import GitHubMark from './GitHubMark.astro';
+import { projects } from '../data/projects';
+
+const tabs = ['blog', 'projects', 'tidbits'];
+---
+
+<div class="archive">
+  <div class="tabs" role="tablist">
+    {
+      tabs.map((name, i) => (
+        <button class={`tab m${i}`} type="button" role="tab" id={`tab${i}`} aria-controls={`card${i}`} aria-selected={i === 0 ? 'true' : 'false'}>
+          <span>{name}</span>
+        </button>
+      ))
+    }
+  </div>
+  <section class="card m0 open" id="card0" role="tabpanel" aria-labelledby="tab0">
+    <div class="fold"><div class="pad"><PostRows /></div></div>
+  </section>
+  <section class="card m1" id="card1" role="tabpanel" aria-labelledby="tab1">
+    <div class="fold">
+      <div class="pad">
+        <ul class="rows">
+          {
+            projects.map(({ name, tag, href, site }) => (
+              <li>
+                {href ? (
+                  <div class="row">
+                    <a class="t" href={site ?? href}>{name}</a>
+                    <span class="tag">{tag}</span>
+                    <a class="gh" href={href} aria-label={`${name} on GitHub`}><GitHubMark /></a>
+                  </div>
+                ) : (
+                  <span class="row veil" tabindex="0">
+                    <span class="t">{name}</span>
+                  </span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="card m2" id="card2" role="tabpanel" aria-labelledby="tab2">
+    <div class="fold"><div class="pad"><slot /></div></div>
+  </section>
+</div>
+<!-- Without script there are no tabs to press, so on a narrow screen every card lies open, one under the other,
+     each under its own tab as a label. (A wide screen already shows them all.) -->
+<noscript>
+  <style>
+    @media (max-width: 61.99rem) {
+      .tabs { display: contents; }
+      .archive .tab { flex: none; justify-self: start; justify-content: flex-start; padding-left: calc(var(--u) * 1.5); padding-right: calc(var(--u) * 1.5); cursor: default; filter: none; background: var(--metaltop); position: relative; z-index: 2; margin-bottom: calc(var(--rimw) * -1); }
+      .archive .card { grid-area: auto; grid-template-rows: 1fr; border-top-right-radius: var(--pr); box-shadow: inset 0 var(--rimw) 0 var(--rim); }
+      #tab0 { order: 1; } #card0 { order: 2; }
+      #tab1 { order: 3; margin-top: var(--section); } #card1 { order: 4; }
+      #tab2 { order: 5; margin-top: var(--section); } #card2 { order: 6; }
+    }
+  </style>
+</noscript>
+<script>
+  import '../scripts/tabs';
+</script>

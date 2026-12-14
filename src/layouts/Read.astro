@@ -1,0 +1,23 @@
+---
+import Base from './Base.astro';
+
+/* A reading page: the title, then one column. Markdown pages in src/pages use it through their `layout`. */
+interface Props {
+  title?: string;
+  heading?: string;
+  description?: string;
+  class?: string;
+  frontmatter?: { title: string; heading?: string; description?: string };
+}
+const { title, heading = title, description } = Astro.props.frontmatter ?? Astro.props;
+---
+
+<Base title={title!} description={description}>
+  <main id="content" tabindex="-1" class:list={['page read', Astro.props.class]}>
+    <header class="title">
+      <h1>{heading}</h1>
+      <slot name="sub" />
+    </header>
+    <div class="prose"><slot /></div>
+  </main>
+</Base>

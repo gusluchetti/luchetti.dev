@@ -1,26 +1,10 @@
 ---
-import MainLayout from "../layouts/main-layout.astro";
-
-const url = Astro.url;
+import Read from '../layouts/Read.astro';
 ---
 
-<MainLayout title="404 page">
-  <section>
-    <p>
-      no route matches
-      <span id="pathname">{url.pathname}</span>
-      (yet)
-    </p>
-  </section>
-</MainLayout>
-
-<style>
-  section {
-    padding: 0.5rem 0;
-  }
-
-  #pathname {
-    font-weight: bold;
-    font-style: italic;
-  }
-</style>
+<Read title="404 page">
+  <p>no route matches <strong id="pathname"></strong> (yet)</p>
+</Read>
+<script>
+  document.querySelector('#pathname')!.textContent = location.pathname;
+</script>
